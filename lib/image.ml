@@ -22,18 +22,20 @@ let save ~path id image =
   let oc = open_out_bin path in
   output_string oc data;
   close_out oc;
-  try
-    let img = match OImages.(load path [] |> tag) with
-      | Rgb24 img -> img
-      | Rgba32 img -> img#to_rgb24
-      | Index8 img -> img#to_rgb24
-      | Index16 img -> img#to_rgb24
-      | Cmyk32 _ -> raise Unrecognized_format in
-    let (w, h) = (img#width, img#height) in
-    let scale = min (256. /. float w) (256. /. float h) in
-    let new_w = int_of_float (float w *. scale) in
-    let new_h = int_of_float (float h *. scale) in
-    let thumb = img#resize None new_w new_h in
-    thumb#save (prefix ^ "_thumb" ^ suffix) None [];
-    path
-  with exn -> Sys.remove path; raise exn
+  (try
+     let img = match OImages.(load path [] |> tag) with
+       | Rgb24 img -> img
+       | Rgba32 img -> img#to_rgb24
+       | Index8 img -> img#to_rgb24
+       | Index16 img -> img#to_rgb24
+       | Cmyk32 _ -> raise Unrecognized_format in
+     let (w, h) = (img#width, img#height) in
+     let scale = min (256. /. float w) (256. /. float h) in
+     let new_w = int_of_float (float w *. scale) in
+     let new_h = int_of_float (float h *. scale) in
+     let thumb = img#resize None new_w new_h in
+     thumb#save (prefix ^ "_thumb" ^ suffix) None []
+   with exn ->
+     prerr_endline ("Thumbnail generation failed for " ^ path ^ ": "
+                    ^ Printexc.to_string exn));
+  path
