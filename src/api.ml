@@ -53,8 +53,10 @@ let get_heatmap_s ~ssids id =
   let render_cfg = Render.{ resolution = 0.2; padding = 5.; scale = 40.0; steps = 0; vmin = -90.;
                             vmax = -30.; minimal = true } in
   let sim_cfg = Sim.{ exponent = 2.0; precision = 0.25; norm = 10.; blend_sharpness = 2. } in
-  let f = Sim.build_predictor ~cfg:sim_cfg env in
-  Render.render ~cfg:render_cfg ~f env |> Lwt.return
+  Lwt_preemptive.detach (fun () ->
+    let f = Sim.build_predictor ~cfg:sim_cfg env in
+    Render.render ~cfg:render_cfg ~f env
+  ) ()
 
 let get_heatmap ~ssids id = let* (img, _) = get_heatmap_s ~ssids id in U.svg img
 
